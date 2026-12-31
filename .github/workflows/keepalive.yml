@@ -1,0 +1,11 @@
+name: simmi-render-keepalive
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Render health
+        run: curl -fsS -m 40 https://simmi-livekit-agent.onrender.com/ || curl -fsS -m 40 https://simmi-livekit-agent.onrender.com/
