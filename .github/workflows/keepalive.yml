@@ -1,11 +1,29 @@
 name: simmi-render-keepalive
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # Every 10 minutes, 03:00-13:50 UTC = 08:30-19:20 IST (GitHub schedules are best-effort and can run late)
+    - cron: "*/10 3-13 * * *"
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simmi-render-keepalive
+  cancel-in-progress: false
+
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
-      - name: Ping Render health
-        run: curl -fsS -m 40 https://simmi-livekit-agent.onrender.com/ || curl -fsS -m 40 https://simmi-livekit-agent.onrender.com/
+      - name: Ping SIMMI agent
+        run: |
+          curl -sS -o /dev/null -w 'agent / -> %{http_code} in %{time_total}s\n' \
+            --retry 8 --retry-delay 10 --retry-max-time 240 --retry-all-errors --retry-connrefused \
+            -m 60 -f https://simmi-livekit-agent.onrender.com/
+      - name: Ping SIMMI token server
+        run: |
+          curl -sS -o /dev/null -w 'token /health -> %{http_code} in %{time_total}s\n' \
+            --retry 8 --retry-delay 10 --retry-max-time 240 --retry-all-errors --retry-connrefused \
+            -m 60 -f https://simmi-token-server.onrender.com/health
